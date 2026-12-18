@@ -71,3 +71,28 @@ snapshot weekly and commits it, which triggers a fresh Pages deployment.
 WikiGaia is designed as a multi-layer atlas: People is the first layer, and the
 same globe, country index and dossier can host Music, Gaming, History, Food and
 other cultural layers.
+
+## Layers
+
+One globe, one country index, one timeline - several datasets:
+
+| Layer | Source | Entries |
+| --- | --- | --- |
+| People | Wikidata humans with a birthplace, capped per country | 17,886 |
+| Music | Music creators with genres, classified into seven families | building |
+| Gaming | Game studios by HQ, esports players, streamers and makers | building |
+
+The frontend keeps a layer registry in `src/data/categories.ts`; a layer is a
+JSON file with the same entry shape plus its own category palette, so the globe,
+timeline, search, country dossier, identity card and comparison all work for
+every layer without changes.
+
+## Validating the data
+
+```bash
+npm run validate
+```
+
+Checks every committed dataset for duplicate ids, out-of-range coordinates and
+missing categories.
+

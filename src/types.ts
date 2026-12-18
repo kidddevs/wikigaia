@@ -2,6 +2,7 @@ export type CategoryId = string;
 
 export interface Person {
   id: string;
+  kind?: "person" | "org";
   name: string;
   desc: string;
   lat: number;

@@ -27,6 +27,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run data
+      - run: npm run data:music
+      - run: npm run data:gaming
+      - run: npm run validate
       - name: Commit refreshed snapshot
         run: |
           if [ -n "$(git status --porcelain public/data)" ]; then

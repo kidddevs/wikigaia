@@ -188,6 +188,7 @@ function categorize(genres, genreMap) {
     if (!cats.size) cats.add("other");
     for (const cat of cats) counts.set(cat, (counts.get(cat) ?? 0) + 1);
   }
+  if (!counts.size) counts.set("other", 1);
   return [...counts.entries()]
     .sort((a, b) => {
       const ao = a[0] === "other" ? 1 : 0;
@@ -197,6 +198,53 @@ function categorize(genres, genreMap) {
     .map(([cat]) => cat);
 }
 
+/**
+ * Lean path for countries whose full query exceeds the WDQS limit.
+ * Bare rows first, then enrichment for the top people only.
+ */
+function liteMusicQuery(countryQid, threshold) {
+  return `SELECT ?p ?coord ?dob ?s ?occ ?genre WHERE {
+  ?p wdt:P31 wd:Q5; wdt:P19 ?place; wdt:P569 ?dob; wdt:P106 ?occ; wikibase:sitelinks ?s.
+  ?place wdt:P17 wd:${countryQid}; wdt:P625 ?coord.
+  VALUES ?root { ${MUSIC_OCC_ROOTS.map((q) => "wd:" + q).join(" ")} }
+  ?occ wdt:P279* ?root.
+  OPTIONAL { ?p wdt:P136 ?genre. }
+  FILTER(?s >= ${threshold})
+}`;
+}
+
+async function enrichMusic(people) {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  for (const ids of chunk(people.map((p) => p.id), 150)) {
+    try {
+      const rows = await sparql(
+        "SELECT ?p ?pLabel ?pDescription ?occ ?occLabel ?genre ?genreLabel ?img ?article WHERE { VALUES ?p { " +
+          ids.map((id) => "wd:" + id).join(" ") +
+          ' } OPTIONAL { ?p wdt:P106 ?occ. } OPTIONAL { ?p wdt:P136 ?genre. } OPTIONAL { ?p wdt:P18 ?img. } OPTIONAL { ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }',
+        { retries: 3, timeout: 90000 },
+      );
+      for (const row of rows) {
+        const p = byId.get(qidOf(row.p.value));
+        if (!p) continue;
+        if (row.pLabel?.value) p.name = row.pLabel.value;
+        if (row.pDescription?.value && !p.desc) p.desc = row.pDescription.value;
+        if (row.occ) {
+          const q = qidOf(row.occ.value);
+          if (p.occs.has(q)) p.occs.set(q, row.occLabel?.value ?? "");
+        }
+        if (row.genre) {
+          const q = qidOf(row.genre.value);
+          if (p.genres.has(q)) p.genres.set(q, row.genreLabel?.value ?? "");
+        }
+        if (!p.img && row.img) p.img = commonsFile(row.img.value);
+        if (!p.wiki && row.article) p.wiki = row.article.value;
+      }
+    } catch (err) {
+      log("  music enrichment failed (" + (err.message || err.name) + ")");
+    }
+  }
+  return people;
+}
 const serialize = (people) =>
   people.map((p) => ({ ...p, occs: [...p.occs], genres: [...p.genres] }));
 const revive = (people) =>
@@ -227,7 +275,18 @@ async function fetchCountryMusic(country) {
       log(country.iso + ": music s>=" + threshold + " failed (" + (err.message || err.name) + ")");
     }
   }
-  return [];
+  log(country.iso + ": thresholds exhausted, trying lite path");
+  try {
+    const rows = await sparql(liteMusicQuery(country.qid, THRESHOLD), { retries: 2, timeout: 120000 });
+    const all = aggregate(rows).sort((a, b) => b.score - a.score);
+    const people = await enrichMusic(all.slice(0, PER_COUNTRY));
+    log(country.iso + " " + country.name + ": " + people.length + " music people lite");
+    if (people.length) await writeFile(cacheFile, JSON.stringify({ country: country.name, people: serialize(people) }));
+    return people;
+  } catch (err) {
+    log(country.iso + ": music lite failed (" + (err.message || err.name) + ")");
+    return [];
+  }
 }
 
 async function main() {

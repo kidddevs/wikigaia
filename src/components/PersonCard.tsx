@@ -61,7 +61,7 @@ export default function PersonCard() {
 
       <dl className="meta">
         <div>
-          <dt>Born</dt>
+          <dt>{person.kind === "org" ? "Founded" : "Born"}</dt>
           <dd>
             {formatYear(person.year)} · {person.country}
           </dd>

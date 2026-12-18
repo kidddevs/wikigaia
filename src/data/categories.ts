@@ -18,6 +18,22 @@ export const PEOPLE_CATEGORIES: CategoryDef[] = [
   { id: "other", label: "Other Lives", short: "Other", color: "#8d99ae" },
 ];
 
+export const GAMING_CATEGORIES: CategoryDef[] = [
+  { id: "studios", label: "Game Studios", short: "Studios", color: "#b79ced" },
+  { id: "esports", label: "Esports", short: "Esports", color: "#e5686f" },
+  { id: "creators", label: "Streamers & Creators", short: "Creators", color: "#f2a65a" },
+  { id: "makers", label: "Game Makers", short: "Makers", color: "#5ad1e6" },
+  { id: "other", label: "Other", short: "Other", color: "#8d99ae" },
+];
+
+export const INTERNET_CATEGORIES: CategoryDef[] = [
+  { id: "creators", label: "Creators", short: "Creators", color: "#f2a65a" },
+  { id: "bloggers", label: "Bloggers", short: "Bloggers", color: "#8fe388" },
+  { id: "podcasters", label: "Podcasters", short: "Podcasters", color: "#e8a1c8" },
+  { id: "platforms", label: "Platforms", short: "Platforms", color: "#7fb3d5" },
+  { id: "other", label: "Other", short: "Other", color: "#8d99ae" },
+];
+
 export const MUSIC_CATEGORIES: CategoryDef[] = [
   { id: "classical", label: "Classical & Opera", short: "Classical", color: "#d9c8a9" },
   { id: "jazz", label: "Jazz & Blues", short: "Jazz", color: "#7fb3d5" },
@@ -31,7 +47,7 @@ export const MUSIC_CATEGORIES: CategoryDef[] = [
 
 // Every category across every layer, deduped by id (e.g. "other").
 const registry = new Map<string, CategoryDef>();
-for (const c of [...PEOPLE_CATEGORIES, ...MUSIC_CATEGORIES]) {
+for (const c of [...PEOPLE_CATEGORIES, ...MUSIC_CATEGORIES, ...GAMING_CATEGORIES, ...INTERNET_CATEGORIES]) {
   if (!registry.has(c.id)) registry.set(c.id, c);
 }
 export const CATEGORIES: CategoryDef[] = [...registry.values()];
@@ -41,7 +57,7 @@ export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]
   CategoryDef
 >;
 
-export type LayerId = "people" | "music";
+export type LayerId = "people" | "music" | "gaming" | "internet";
 
 export interface LayerDef {
   id: LayerId;
@@ -68,6 +84,22 @@ export const LAYERS: LayerDef[] = [
     categories: MUSIC_CATEGORIES,
     entryNoun: "artists",
     legendTitle: "Genres",
+  },
+  {
+    id: "gaming",
+    label: "Gaming",
+    dataFile: "data/gaming.json",
+    categories: GAMING_CATEGORIES,
+    entryNoun: "figures",
+    legendTitle: "Scenes",
+  },
+  {
+    id: "internet",
+    label: "Internet",
+    dataFile: "data/internet.json",
+    categories: INTERNET_CATEGORIES,
+    entryNoun: "voices",
+    legendTitle: "Corners",
   },
 ];
 

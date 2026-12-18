@@ -29,6 +29,8 @@ jobs:
       - run: npm run data
       - run: npm run data:music
       - run: npm run data:gaming
+      - run: npm run data:internet
+      - run: npm run data:migration
       - run: npm run validate
       - name: Commit refreshed snapshot
         run: |

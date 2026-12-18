@@ -41,6 +41,9 @@ const ONLY = opt.get("only")
   .filter(Boolean);
 const REFRESH = opt.has("refresh");
 const LITE = opt.has("lite");
+const TAIL = opt.has("tail");
+const CACHED_ONLY = opt.has("cached-only");
+const TAIL_THRESHOLD = Number(opt.get("tail-threshold") ?? 15);
 const CONCURRENCY = Number(opt.get("concurrency") ?? 4);
 const THRESHOLD = Number(opt.get("threshold") ?? 25);
 const PER_COUNTRY = Number(opt.get("per-country") ?? 300);
@@ -212,11 +215,11 @@ function aggregate(rows) {
  * Fetch bare rows without the label service, keep the top people and enrich
  * just those in a second, tiny query.
  */
-function litePeopleQuery(countryQid, threshold) {
+function litePeopleQuery(countryQid, filter) {
   return `SELECT ?p ?coord ?dob ?s ?occ WHERE {
   ?p wdt:P31 wd:Q5; wdt:P19 ?place; wdt:P569 ?dob; wdt:P106 ?occ; wikibase:sitelinks ?s.
   ?place wdt:P17 wd:${countryQid}; wdt:P625 ?coord.
-  FILTER(?s >= ${threshold})
+  FILTER(${filter})
 }`;
 }
 
@@ -286,7 +289,7 @@ async function fetchCountryLite(country) {
   for (const threshold of [THRESHOLD, 50, 100, 200]) {
     const started = Date.now();
     try {
-      const rows = await sparql(litePeopleQuery(country.qid, threshold), { retries: 2, timeout: 120000 });
+      const rows = await sparql(litePeopleQuery(country.qid, "?s >= " + threshold), { retries: 2, timeout: 120000 });
       const all = aggregateLite(rows).sort((a, b) => b.score - a.score);
       const people = await enrichPeople(all.slice(0, PER_COUNTRY));
       log(
@@ -304,6 +307,40 @@ async function fetchCountryLite(country) {
 const serializePeople = (people) => people.map((p) => ({ ...p, occs: [...p.occs] }));
 const revivePeople = (people) => people.map((p) => ({ ...p, occs: new Map(p.occs) }));
 
+/**
+ * Long tail: the [TAIL_THRESHOLD, THRESHOLD) sitelinks band. Cached separately
+ * so it can be added to an existing snapshot without re-querying everything.
+ */
+async function fetchCountryTail(country) {
+  const cacheFile = path.join(CACHE_DIR, country.iso + ".tail" + TAIL_THRESHOLD + ".json");
+  if (!REFRESH) {
+    try {
+      const cached = JSON.parse(await readFile(cacheFile, "utf8"));
+      return revivePeople(cached.people);
+    } catch {}
+  }
+  const filter = "?s >= " + TAIL_THRESHOLD + " && ?s < " + THRESHOLD;
+  let people = [];
+  try {
+    const rows = await sparql(peopleQuery(country.qid, filter), { retries: 2, timeout: 120000 });
+    people = aggregate(rows);
+    log(country.iso + " tail: " + people.length + " people");
+  } catch {
+    try {
+      const rows = await sparql(litePeopleQuery(country.qid, filter), { retries: 2, timeout: 120000 });
+      const all = aggregateLite(rows).sort((a, b) => b.score - a.score);
+      people = await enrichPeople(all.slice(0, PER_COUNTRY));
+      log(country.iso + " tail lite: " + people.length + " people");
+    } catch (err) {
+      log(country.iso + ": tail failed (" + (err.message || err.name) + ")");
+    }
+  }
+  if (people.length) {
+    await writeFile(cacheFile, JSON.stringify({ country: country.name, people: serializePeople(people) }));
+  }
+  return people;
+}
+
 async function fetchCountryPeople(country) {
   const cacheFile = path.join(CACHE_DIR, country.iso + ".json");
   if (!REFRESH) {
@@ -312,6 +349,8 @@ async function fetchCountryPeople(country) {
       return revivePeople(cached.people);
     } catch {}
   }
+
+  if (CACHED_ONLY) return [];
 
   if (LITE) {
     const people = await fetchCountryLite(country);
@@ -385,6 +424,14 @@ async function main() {
   log("querying " + targets.length + " countries (concurrency " + CONCURRENCY + ")");
 
   const perCountry = await pool(targets, CONCURRENCY, fetchCountryPeople);
+
+  if (TAIL) {
+    log("collecting tail band (" + TAIL_THRESHOLD + "-" + THRESHOLD + ") for " + targets.length + " countries");
+    const tails = await pool(targets, CONCURRENCY, fetchCountryTail);
+    for (let i = 0; i < targets.length; i++) {
+      if (tails[i]?.length) perCountry[i] = [...(perCountry[i] ?? []), ...tails[i]];
+    }
+  }
 
   const raw = [];
   const seen = new Set();

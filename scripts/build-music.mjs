@@ -36,6 +36,7 @@ const ONLY = opt
   .map((s) => s.trim().toUpperCase())
   .filter(Boolean);
 const REFRESH = opt.has("refresh");
+const CACHED_ONLY = opt.has("cached-only");
 const CONCURRENCY = Number(opt.get("concurrency") ?? 4);
 const THRESHOLD = Number(opt.get("threshold") ?? 12);
 const PER_COUNTRY = Number(opt.get("per-country") ?? 300);
@@ -68,7 +69,8 @@ const GENRE_KEYWORDS = [
   ["pop", /\b(pop|electronic|house|techno|disco|dance|synth|electro|trance|ambient|drum and bass)\b/i],
   ["hiphop", /\b(hip hop|hip-hop|rap|r&b|rhythm and blues|trap|soul)\b/i],
   ["folk", /\b(folk|country|bluegrass|americana|celtic|gospel)\b/i],
-  ["global", /\b(afro|latin|salsa|samba|highlife|makossa|rumba|ra[iï]|reggae|calypso|bollywood|fado|flamenco|tango|cumbia|merengue|soukous|mbalax|kwaito|amapiano|kizomba|bikutsi|zouk|hula|gamelan|qawwali|ghazal|bossa|ska|dub|morna|sega|chimurenga|gnawa|maloya)\b/i],
+  ["global", /\b(afro|latin|salsa|samba|highlife|makossa|rumba|ra[iï]|reggae|calypso|bollywood|fado|flamenco|tango|cumbia|merengue|soukous|mbalax|kwaito|amapiano|kizomba|bikutsi|zouk|hula|gamelan|qawwali|ghazal|bossa|ska|dub|morna|sega|chimurenga|gnawa|maloya|arabic|khaliji|chanson|luk thung|mor lam|mugham|bolero|ranchera|vallenato|trova|choro|estrada|music of|mariachi|bachata|forr[oó]|pagode|sertanejo|milonga|sevdalinka|tarab|carnatic|hindustani|thumri|dhrupad)\b/i],
+  ["classical", /\b(symphon|sonata|concerto|chamber|opera|orchestra|liturgical|chant)\b/i],
 ];
 
 function musicQuery(countryQid, threshold = THRESHOLD) {
@@ -258,6 +260,7 @@ async function fetchCountryMusic(country) {
       return revive(cached.people);
     } catch {}
   }
+  if (CACHED_ONLY) return [];
   const started = Date.now();
   // Big countries can blow the WDQS limit at the low threshold; retry with a
   // higher one - the output is capped per country anyway.
@@ -319,7 +322,14 @@ async function main() {
 
   const genreMap = await fetchGenreMap(new Set(raw.flatMap((p) => [...p.genres.keys()])));
   const people = raw.map((p) => {
-    const cats = categorize(p.genres, genreMap);
+    let cats = categorize(p.genres, genreMap);
+    if (cats.length === 1 && cats[0] === "other") {
+      // no genre data: fall back to words in the occupation, e.g. "jazz pianist"
+      const occText = [...p.occs.values()].join(" ");
+      const fromOcc = [];
+      for (const [cat, re] of GENRE_KEYWORDS) if (re.test(occText)) fromOcc.push(cat);
+      if (fromOcc.length) cats = fromOcc;
+    }
     return {
       id: p.id,
       name: p.name,

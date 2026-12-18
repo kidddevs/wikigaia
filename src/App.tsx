@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLayerData } from "./lib/useLayerData";
 import { useStore } from "./store";
 import { LAYER_BY_ID } from "./data/categories";
+import { buildHash, parseHash, type LinkState } from "./lib/deepLink";
 import GlobeScene from "./components/GlobeScene";
 import Search from "./components/Search";
 import LayerTabs from "./components/LayerTabs";
@@ -40,6 +41,36 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [closeModal, closePanels]);
+
+  // deep links: apply the URL once its layer data is available...
+  const pendingLink = useRef<LinkState | null>(parseHash(window.location.hash));
+  useEffect(() => {
+    const link = pendingLink.current;
+    if (!link || status !== "ready") return;
+    const s = useStore.getState();
+    if (link.layer && link.layer !== s.layerId && LAYER_BY_ID[link.layer]) {
+      s.openLayer(link.layer);
+      return;
+    }
+    if (!s.datasets[s.layerId]) return;
+    s.dismissIntro();
+    if (link.country) s.selectCountry(link.country);
+    else if (link.person) {
+      const person = s.people.find((p) => p.id === link.person);
+      if (person) s.selectPerson(person);
+    }
+    pendingLink.current = null;
+  }, [status, layerId, datasets]);
+
+  // ...and keep it in sync with what is on screen
+  useEffect(() => {
+    if (status !== "ready") return;
+    history.replaceState(
+      null,
+      "",
+      buildHash({ layer: layerId, person: selectedPerson?.id, country: selectedCountry ?? undefined }),
+    );
+  }, [status, layerId, selectedPerson, selectedCountry]);
 
   return (
     <div className="app">

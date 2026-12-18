@@ -60,7 +60,9 @@ const GENRE_ROOTS = {
   folk: ["Q235858", "Q83440"],
   global: ["Q9794"],
 };
-const GENRE_ORDER = ["classical", "jazz", "rock", "pop", "hiphop", "folk", "global"];
+// more specific families first: hip hop reaches pop through the tree,
+// so it must be checked before pop
+const GENRE_ORDER = ["classical", "jazz", "rock", "hiphop", "pop", "folk", "global"];
 
 const GENRE_KEYWORDS = [
   ["classical", /\b(classical|opera|baroque|symphon|orchestr|chamber music|romantic)\b/i],
@@ -347,8 +349,10 @@ async function main() {
     };
   });
 
+  // entries Wikidata has no English label for would render as bare QIDs
+  const named = people.filter((p) => p.name !== p.id);
   const byName = new Map();
-  for (const p of people) {
+  for (const p of named) {
     const list = byName.get(p.country) ?? [];
     list.push(p);
     byName.set(p.country, list);

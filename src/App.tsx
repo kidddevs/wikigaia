@@ -1,6 +1,7 @@
 import { useEffect } from "react";
-import { usePeopleData } from "./lib/usePeople";
+import { useLayerData } from "./lib/useLayerData";
 import { useStore } from "./store";
+import { LAYER_BY_ID } from "./data/categories";
 import GlobeScene from "./components/GlobeScene";
 import Search from "./components/Search";
 import LayerTabs from "./components/LayerTabs";
@@ -15,8 +16,14 @@ import IdentityCard from "./components/IdentityCard";
 import ComparePanel from "./components/ComparePanel";
 
 export default function App() {
-  usePeopleData();
+  useLayerData();
   const status = useStore((s) => s.status);
+  const layerId = useStore((s) => s.layerId);
+  const datasets = useStore((s) => s.datasets);
+  const layerError = useStore((s) => s.layerError);
+  const retryLayer = useStore((s) => s.retryLayer);
+  const layer = LAYER_BY_ID[layerId];
+  const layerReady = Boolean(datasets[layerId]);
   const introOpen = useStore((s) => s.introOpen);
   const selectedPerson = useStore((s) => s.selectedPerson);
   const selectedCountry = useStore((s) => s.selectedCountry);
@@ -47,12 +54,25 @@ export default function App() {
 
       <Controls />
 
-      {status === "ready" && (
+      {status === "ready" && layerReady && (
         <>
           <CategoryLegend />
-          <Timeline />
+          {!layer.live && <Timeline />}
           <Hud />
         </>
+      )}
+
+      {status === "ready" && !layerReady && !layerError && (
+        <div className="layer-loading">Gathering {layer.label.toLowerCase()} data…</div>
+      )}
+
+      {status === "ready" && !layerReady && layerError && (
+        <div className="layer-loading">
+          {layer.label} could not be loaded.{" "}
+          <button className="layer-retry" onClick={retryLayer}>
+            Retry
+          </button>
+        </div>
       )}
 
       {selectedCountry && <CountryPanel />}

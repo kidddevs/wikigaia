@@ -80,7 +80,7 @@ export default function CountryPanel() {
         </>
       )}
 
-      {info && (
+      {info && !layer.live && (
         <div className="panel-actions">
           <button onClick={() => openIdentity(country)}>Identity card</button>
           <button onClick={() => openCompare(country)}>Compare</button>

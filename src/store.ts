@@ -28,7 +28,15 @@ interface AppState {
   resetSignal: number;
   modal: ModalState;
   setDataset: (id: LayerId, people: Person[]) => void;
-  setLayer: (id: LayerId) => void;
+  openLayer: (id: LayerId) => void;
+  layerError: string | null;
+  reloadKey: number;
+  migration: Record<string, { lat: number; lon: number; country: string }>;
+  showMigration: boolean;
+  setMigration: (m: Record<string, { lat: number; lon: number; country: string }>) => void;
+  toggleMigration: () => void;
+  setLayerError: (message: string | null) => void;
+  retryLayer: () => void;
   setStatus: (status: Status) => void;
   toggleCategory: (id: string) => void;
   setYear: (year: number) => void;
@@ -68,20 +76,29 @@ export const useStore = create<AppState>((set, get) => ({
     set({ datasets, people, status: "ready", year: maxYearOf(people) });
   },
 
-  setLayer: (id) => {
-    const people = get().datasets[id];
-    if (!people || id === get().layerId) return;
+  openLayer: (id) => {
+    if (id === get().layerId) return;
+    const people = get().datasets[id] ?? [];
     set({
       layerId: id,
       people,
-      year: maxYearOf(people),
+      year: people.length ? maxYearOf(people) : 2026,
       active: allActive(),
       selectedPerson: null,
       selectedCountry: null,
       playing: false,
       modal: null,
+      layerError: null,
     });
   },
+  layerError: null,
+  reloadKey: 0,
+  migration: {},
+  showMigration: false,
+  setMigration: (migration) => set({ migration }),
+  toggleMigration: () => set({ showMigration: !get().showMigration }),
+  setLayerError: (message) => set({ layerError: message }),
+  retryLayer: () => set({ reloadKey: get().reloadKey + 1, layerError: null }),
 
   setStatus: (status) => set({ status }),
 

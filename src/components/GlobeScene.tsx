@@ -87,10 +87,29 @@ export default function GlobeScene() {
   const year = useStore((s) => s.year);
   const selectedPerson = useStore((s) => s.selectedPerson);
   const selectedCountry = useStore((s) => s.selectedCountry);
+  const migration = useStore((s) => s.migration);
+  const showMigration = useStore((s) => s.showMigration);
   const resetSignal = useStore((s) => s.resetSignal);
   const selectCountry = useStore((s) => s.selectCountry);
 
   const countryStats = useMemo(() => aggregateCountries(people), [people]);
+
+  // Birth -> death arcs for the connection layer, capped for performance.
+  const arcs = useMemo(() => {
+    if (!showMigration) return [];
+    return people
+      .filter((p) => migration[p.id] && active[primaryCategory(p)] && p.year <= year)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 700)
+      .map((p) => ({
+        id: p.id,
+        startLat: p.lat,
+        startLng: p.lon,
+        endLat: migration[p.id].lat,
+        endLng: migration[p.id].lon,
+        color: categoryColor(primaryCategory(p)),
+      }));
+  }, [people, migration, showMigration, active, year]);
 
   useEffect(() => {
     fetch(BASE + "data/countries.geojson")
@@ -366,6 +385,19 @@ export default function GlobeScene() {
         }}
         onGlobeReady={handleReady}
         animateIn={false}
+        arcsData={arcs}
+        arcStartLat={(d: object) => (d as { startLat: number }).startLat}
+        arcStartLng={(d: object) => (d as { startLng: number }).startLng}
+        arcEndLat={(d: object) => (d as { endLat: number }).endLat}
+        arcEndLng={(d: object) => (d as { endLng: number }).endLng}
+        arcColor={(d: object) => {
+          const c = (d as { color: string }).color;
+          return [c + "18", c + "bb"];
+        }}
+        arcStroke={0.35}
+        arcAltitudeAutoScale={0.35}
+        arcDashLength={1}
+        arcDashGap={0}
       />
       {hover && (
         <div className="point-tip" style={tipStyle}>

@@ -26,6 +26,13 @@ export const GAMING_CATEGORIES: CategoryDef[] = [
   { id: "other", label: "Other", short: "Other", color: "#8d99ae" },
 ];
 
+export const LIVE_CATEGORIES: CategoryDef[] = [
+  { id: "minor", label: "Minor quake", short: "Minor", color: "#5ad1e6" },
+  { id: "light", label: "Light quake", short: "Light", color: "#f4d35e" },
+  { id: "moderate", label: "Moderate quake", short: "Moderate", color: "#f2a65a" },
+  { id: "strong", label: "Strong quake", short: "Strong", color: "#e5686f" },
+];
+
 export const INTERNET_CATEGORIES: CategoryDef[] = [
   { id: "creators", label: "Creators", short: "Creators", color: "#f2a65a" },
   { id: "bloggers", label: "Bloggers", short: "Bloggers", color: "#8fe388" },
@@ -47,7 +54,7 @@ export const MUSIC_CATEGORIES: CategoryDef[] = [
 
 // Every category across every layer, deduped by id (e.g. "other").
 const registry = new Map<string, CategoryDef>();
-for (const c of [...PEOPLE_CATEGORIES, ...MUSIC_CATEGORIES, ...GAMING_CATEGORIES, ...INTERNET_CATEGORIES]) {
+for (const c of [...PEOPLE_CATEGORIES, ...MUSIC_CATEGORIES, ...GAMING_CATEGORIES, ...INTERNET_CATEGORIES, ...LIVE_CATEGORIES]) {
   if (!registry.has(c.id)) registry.set(c.id, c);
 }
 export const CATEGORIES: CategoryDef[] = [...registry.values()];
@@ -57,7 +64,7 @@ export const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]
   CategoryDef
 >;
 
-export type LayerId = "people" | "music" | "gaming" | "internet";
+export type LayerId = "people" | "music" | "gaming" | "internet" | "live";
 
 export interface LayerDef {
   id: LayerId;
@@ -66,6 +73,7 @@ export interface LayerDef {
   categories: CategoryDef[];
   entryNoun: string;
   legendTitle: string;
+  live?: boolean;
 }
 
 export const LAYERS: LayerDef[] = [
@@ -100,6 +108,15 @@ export const LAYERS: LayerDef[] = [
     categories: INTERNET_CATEGORIES,
     entryNoun: "voices",
     legendTitle: "Corners",
+  },
+  {
+    id: "live",
+    label: "Live",
+    dataFile: "",
+    categories: LIVE_CATEGORIES,
+    entryNoun: "events",
+    legendTitle: "Magnitudes",
+    live: true,
   },
 ];
 

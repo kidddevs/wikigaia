@@ -3,8 +3,7 @@ import { LAYERS } from "../data/categories";
 
 export default function LayerTabs() {
   const layerId = useStore((s) => s.layerId);
-  const datasets = useStore((s) => s.datasets);
-  const setLayer = useStore((s) => s.setLayer);
+  const openLayer = useStore((s) => s.openLayer);
 
   return (
     <div className="layers" role="tablist" aria-label="Atlas layers">
@@ -14,8 +13,7 @@ export default function LayerTabs() {
           role="tab"
           aria-selected={layerId === layer.id}
           data-active={layerId === layer.id}
-          disabled={!datasets[layer.id]}
-          onClick={() => setLayer(layer.id)}
+          onClick={() => openLayer(layer.id)}
         >
           {layer.label}
         </button>

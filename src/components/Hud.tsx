@@ -21,7 +21,7 @@ export default function Hud() {
       <div>
         <strong>{formatNumber(stats.total)}</strong> {layer.entryNoun} · <strong>{stats.countries}</strong> countries
       </div>
-      <div>{formatNumber(stats.span)} years of history</div>
+      <div>{layer.live ? "live feed · USGS" : formatNumber(stats.span) + " years of history"}</div>
       <div className="hud-src">Wikidata · Wikipedia</div>
     </div>
   );

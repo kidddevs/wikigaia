@@ -6,6 +6,7 @@ import { formatYear } from "../lib/format";
 export default function PersonCard() {
   const person = useStore((s) => s.selectedPerson);
   const close = useStore((s) => s.closePanels);
+  const migration = useStore((s) => s.migration);
   const [imgFailed, setImgFailed] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
 
@@ -61,7 +62,7 @@ export default function PersonCard() {
 
       <dl className="meta">
         <div>
-          <dt>{person.kind === "org" ? "Founded" : "Born"}</dt>
+          <dt>{person.kind === "org" ? "Founded" : person.kind === "event" ? "When" : "Born"}</dt>
           <dd>
             {formatYear(person.year)} · {person.country}
           </dd>
@@ -76,10 +77,23 @@ export default function PersonCard() {
             <dd>{person.genres.join(", ")}</dd>
           </div>
         )}
-        <div>
-          <dt>Reach</dt>
-          <dd>{person.score} Wikipedia language editions</dd>
-        </div>
+        {person.kind === "event" ? (
+          <div>
+            <dt>Magnitude</dt>
+            <dd>{(person.score / 20).toFixed(1)}</dd>
+          </div>
+        ) : (
+          <div>
+            <dt>Reach</dt>
+            <dd>{person.score} Wikipedia language editions</dd>
+          </div>
+        )}
+        {person && migration[person.id] && (
+          <div>
+            <dt>Died in</dt>
+            <dd>{migration[person.id].country || "Elsewhere"}</dd>
+          </div>
+        )}
         <div>
           <dt>Place</dt>
           <dd>
@@ -92,7 +106,7 @@ export default function PersonCard() {
       <div className="panel-links">
         {person.wiki && (
           <a href={person.wiki} target="_blank" rel="noreferrer">
-            Wikipedia ↗
+            {person.kind === "event" ? "USGS report" : "Wikipedia"} ↗
           </a>
         )}
         <a href={"https://www.wikidata.org/wiki/" + person.id} target="_blank" rel="noreferrer">

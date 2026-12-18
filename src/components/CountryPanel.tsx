@@ -10,6 +10,8 @@ export default function CountryPanel() {
   const close = useStore((s) => s.closePanels);
   const selectPerson = useStore((s) => s.selectPerson);
   const people = useStore((s) => s.people);
+  const openIdentity = useStore((s) => s.openIdentity);
+  const openCompare = useStore((s) => s.openCompare);
   const stats = useMemo(() => aggregateCountries(people), [people]);
   const info = country ? stats.get(country) : undefined;
 
@@ -75,6 +77,13 @@ export default function CountryPanel() {
             ))}
           </section>
         </>
+      )}
+
+      {info && (
+        <div className="panel-actions">
+          <button onClick={() => openIdentity(country)}>Identity card</button>
+          <button onClick={() => openCompare(country)}>Compare</button>
+        </div>
       )}
 
       {!info && (

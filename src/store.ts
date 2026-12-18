@@ -7,6 +7,11 @@ const allActive = () =>
 
 export type Status = "loading" | "ready" | "error";
 
+export type ModalState =
+  | { type: "identity"; country: string }
+  | { type: "compare"; country: string }
+  | null;
+
 interface AppState {
   people: Person[];
   status: Status;
@@ -17,6 +22,7 @@ interface AppState {
   selectedCountry: string | null;
   introOpen: boolean;
   resetSignal: number;
+  modal: ModalState;
   setPeople: (people: Person[]) => void;
   setStatus: (status: Status) => void;
   toggleCategory: (id: CategoryId) => void;
@@ -29,6 +35,9 @@ interface AppState {
   openIntro: () => void;
   requestReset: () => void;
   surprise: () => void;
+  openIdentity: (country: string) => void;
+  openCompare: (country: string) => void;
+  closeModal: () => void;
 }
 
 export const useStore = create<AppState>((set, get) => ({
@@ -41,6 +50,7 @@ export const useStore = create<AppState>((set, get) => ({
   selectedCountry: null,
   introOpen: true,
   resetSignal: 0,
+  modal: null,
 
   setPeople: (people) => {
     const maxYear = people.reduce((m, p) => Math.max(m, p.year), 0);
@@ -66,6 +76,9 @@ export const useStore = create<AppState>((set, get) => ({
   dismissIntro: () => set({ introOpen: false }),
   openIntro: () => set({ introOpen: true }),
   requestReset: () => set({ resetSignal: get().resetSignal + 1 }),
+  openIdentity: (country) => set({ modal: { type: "identity", country } }),
+  openCompare: (country) => set({ modal: { type: "compare", country } }),
+  closeModal: () => set({ modal: null }),
 
   surprise: () => {
     const { people, active, year } = get();

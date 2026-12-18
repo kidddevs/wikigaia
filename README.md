@@ -20,6 +20,9 @@ shader-driven constellation of lives.
   map fill up century by century.
 - **Country dossiers**: click a country for its people, callings and most
   notable lives.
+- **Identity cards**: export a shareable 1080x1350 poster for any country.
+- **Country comparison**: put two countries side by side - lives, callings,
+  eras and most notable people.
 - **Search** for any person or country (press `/`).
 
 ## Stack

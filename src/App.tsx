@@ -10,6 +10,8 @@ import Hud from "./components/Hud";
 import PersonCard from "./components/PersonCard";
 import CountryPanel from "./components/CountryPanel";
 import Intro from "./components/Intro";
+import IdentityCard from "./components/IdentityCard";
+import ComparePanel from "./components/ComparePanel";
 
 export default function App() {
   usePeopleData();
@@ -18,14 +20,18 @@ export default function App() {
   const selectedPerson = useStore((s) => s.selectedPerson);
   const selectedCountry = useStore((s) => s.selectedCountry);
   const closePanels = useStore((s) => s.closePanels);
+  const modal = useStore((s) => s.modal);
+  const closeModal = useStore((s) => s.closeModal);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closePanels();
+      if (e.key !== "Escape") return;
+      if (useStore.getState().modal) closeModal();
+      else closePanels();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closePanels]);
+  }, [closeModal, closePanels]);
 
   return (
     <div className="app">
@@ -49,6 +55,8 @@ export default function App() {
 
       {selectedCountry && <CountryPanel />}
       {selectedPerson && <PersonCard />}
+      {modal?.type === "identity" && <IdentityCard country={modal.country} />}
+      {modal?.type === "compare" && <ComparePanel country={modal.country} />}
 
       {status === "loading" && (
         <div className="boot">

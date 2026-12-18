@@ -251,35 +251,49 @@ function liteMusicQuery(countryQid, threshold) {
 }`;
 }
 
+/**
+ * Enriches the top people with labels, occupations, genres, image and article.
+ * Split into small queries: joining several multi-valued properties in one
+ * OPTIONAL block multiplies rows explosively and times out.
+ */
 async function enrichMusic(people) {
   const byId = new Map(people.map((p) => [p.id, p]));
+  const label = ' SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } ';
   for (const ids of chunk(people.map((p) => p.id), 150)) {
-    try {
-      const rows = await sparql(
-        "SELECT ?p ?pLabel ?pDescription ?occ ?occLabel ?genre ?genreLabel ?img ?article WHERE { VALUES ?p { " +
-          ids.map((id) => "wd:" + id).join(" ") +
-          ' } OPTIONAL { ?p wdt:P106 ?occ. } OPTIONAL { ?p wdt:P136 ?genre. } OPTIONAL { ?p wdt:P18 ?img. } OPTIONAL { ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>. } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }',
-        { retries: 3, timeout: 90000 },
-      );
-      for (const row of rows) {
-        const p = byId.get(qidOf(row.p.value));
-        if (!p) continue;
-        if (row.pLabel?.value) p.name = row.pLabel.value;
-        if (row.pDescription?.value && !p.desc) p.desc = row.pDescription.value;
-        if (row.occ) {
-          const q = qidOf(row.occ.value);
-          if (p.occs.has(q)) p.occs.set(q, row.occLabel?.value ?? "");
-        }
-        if (row.genre) {
-          const q = qidOf(row.genre.value);
-          if (p.genres.has(q)) p.genres.set(q, row.genreLabel?.value ?? "");
-        }
-        if (!p.img && row.img) p.img = commonsFile(row.img.value);
-        if (!p.wiki && row.article) p.wiki = row.article.value;
-      }
-    } catch (err) {
-      log("  music enrichment failed (" + (err.message || err.name) + ")");
+    const values = ids.map((id) => "wd:" + id).join(" ");
+    const [labels, occs, genreRows, media] = await Promise.allSettled([
+      sparql("SELECT ?p ?pLabel ?pDescription WHERE { VALUES ?p { " + values + " }" + label + "}", { retries: 2, timeout: 90000 }),
+      sparql("SELECT ?p ?occ ?occLabel WHERE { VALUES ?p { " + values + " } ?p wdt:P106 ?occ." + label + "}", { retries: 2, timeout: 90000 }),
+      sparql("SELECT ?p ?genre ?genreLabel WHERE { VALUES ?p { " + values + " } ?p wdt:P136 ?genre." + label + "}", { retries: 2, timeout: 90000 }),
+      sparql(
+        "SELECT ?p (SAMPLE(?img) AS ?img) (SAMPLE(?article) AS ?article) WHERE { VALUES ?p { " +
+          values +
+          " } OPTIONAL { ?p wdt:P18 ?img. } OPTIONAL { ?article schema:about ?p; schema:isPartOf <https://en.wikipedia.org/>. } } GROUP BY ?p",
+        { retries: 2, timeout: 90000 },
+      ),
+    ]).then((rs) => rs.map((r) => (r.status === "fulfilled" ? r.value : [])));
+
+    for (const row of labels) {
+      const p = byId.get(qidOf(row.p.value));
+      if (!p) continue;
+      if (row.pLabel?.value) p.name = row.pLabel.value;
+      if (row.pDescription?.value && !p.desc) p.desc = row.pDescription.value;
     }
+    for (const row of occs) {
+      const p = byId.get(qidOf(row.p.value));
+      if (p && row.occ) p.occs.set(qidOf(row.occ.value), row.occLabel?.value ?? p.occs.get(qidOf(row.occ.value)) ?? "");
+    }
+    for (const row of genreRows) {
+      const p = byId.get(qidOf(row.p.value));
+      if (p && row.genre) p.genres.set(qidOf(row.genre.value), row.genreLabel?.value ?? p.genres.get(qidOf(row.genre.value)) ?? "");
+    }
+    for (const row of media) {
+      const p = byId.get(qidOf(row.p.value));
+      if (!p) continue;
+      if (!p.img && row.img) p.img = commonsFile(row.img.value);
+      if (!p.wiki && row.article) p.wiki = row.article.value;
+    }
+    if (!labels.length) log("  music enrichment batch incomplete");
   }
   return people;
 }

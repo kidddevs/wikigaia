@@ -39,6 +39,7 @@ const REFRESH = opt.has("refresh");
 const CACHED_ONLY = opt.has("cached-only");
 const CONCURRENCY = Number(opt.get("concurrency") ?? 4);
 const THRESHOLD = Number(opt.get("threshold") ?? 12);
+const EXACT = opt.has("exact");
 const PER_COUNTRY = Number(opt.get("per-country") ?? 300);
 const MUSIC_CACHE = path.join(CACHE_DIR, "music");
 
@@ -74,6 +75,39 @@ const GENRE_KEYWORDS = [
   ["global", /\b(afro|latin|salsa|samba|highlife|makossa|rumba|ra[iï]|reggae|calypso|bollywood|fado|flamenco|tango|cumbia|merengue|soukous|mbalax|kwaito|amapiano|kizomba|bikutsi|zouk|hula|gamelan|qawwali|ghazal|bossa|ska|dub|morna|sega|chimurenga|gnawa|maloya|arabic|khaliji|chanson|luk thung|mor lam|mugham|bolero|ranchera|vallenato|trova|choro|estrada|music of|mariachi|bachata|forr[oó]|pagode|sertanejo|milonga|sevdalinka|tarab|carnatic|hindustani|thumri|dhrupad)\b/i],
   ["classical", /\b(symphon|sonata|concerto|chamber|opera|orchestra|liturgical|chant)\b/i],
 ];
+
+// Exact occupation QIDs: the subclass path is too expensive for the very
+// largest countries, but an exact VALUES list is tractable there.
+const EXACT_MUSIC_OCCS = [
+  "Q639669", "Q177220", "Q36834", "Q158852", "Q1300248", "Q2252262", "Q488205",
+  "Q753110", "Q183945", "Q855091", "Q486748", "Q1259917", "Q386854", "Q584301",
+];
+
+function exactMusicQuery(countryQid, threshold) {
+  return `SELECT ?p ?coord ?dob ?s ?occ WHERE {
+  ?p wdt:P31 wd:Q5; wdt:P19 ?place; wdt:P569 ?dob; wdt:P106 ?occ; wikibase:sitelinks ?s.
+  ?place wdt:P17 wd:${countryQid}; wdt:P625 ?coord.
+  VALUES ?occ { ${EXACT_MUSIC_OCCS.map((q) => "wd:" + q).join(" ")} }
+  FILTER(?s >= ${threshold})
+}`;
+}
+
+async function fetchExact(country) {
+  const started = Date.now();
+  try {
+    const rows = await sparql(exactMusicQuery(country.qid, THRESHOLD), { retries: 2, timeout: 120000 });
+    const all = aggregate(rows).sort((a, b) => b.score - a.score);
+    const people = await enrichMusic(all.slice(0, PER_COUNTRY));
+    log(
+      country.iso + " " + country.name + ": " + people.length + " music people exact (" +
+        ((Date.now() - started) / 1000).toFixed(0) + "s)",
+    );
+    return people;
+  } catch (err) {
+    log(country.iso + ": exact music failed (" + (err.message || err.name) + ")");
+    return [];
+  }
+}
 
 function musicQuery(countryQid, threshold = THRESHOLD) {
   return `SELECT ?p ?pLabel ?pDescription ?coord ?dob ?s ?occ ?occLabel ?genre ?genreLabel ?img ?article WHERE {
@@ -263,6 +297,11 @@ async function fetchCountryMusic(country) {
     } catch {}
   }
   if (CACHED_ONLY) return [];
+  if (EXACT) {
+    const people = await fetchExact(country);
+    if (people.length) await writeFile(cacheFile, JSON.stringify({ country: country.name, people: serialize(people) }));
+    return people;
+  }
   const started = Date.now();
   // Big countries can blow the WDQS limit at the low threshold; retry with a
   // higher one - the output is capped per country anyway.
@@ -289,8 +328,10 @@ async function fetchCountryMusic(country) {
     if (people.length) await writeFile(cacheFile, JSON.stringify({ country: country.name, people: serialize(people) }));
     return people;
   } catch (err) {
-    log(country.iso + ": music lite failed (" + (err.message || err.name) + ")");
-    return [];
+    log(country.iso + ": music lite failed (" + (err.message || err.name) + "), trying exact occupations");
+    const people = await fetchExact(country);
+    if (people.length) await writeFile(cacheFile, JSON.stringify({ country: country.name, people: serialize(people) }));
+    return people;
   }
 }
 

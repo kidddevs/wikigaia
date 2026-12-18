@@ -1,0 +1,26 @@
+import { useMemo } from "react";
+import { useStore } from "../store";
+import { formatNumber } from "../lib/format";
+
+export default function Hud() {
+  const people = useStore((s) => s.people);
+  const stats = useMemo(() => {
+    const countries = new Set(people.map((p) => p.country)).size;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const p of people) {
+      min = Math.min(min, p.year);
+      max = Math.max(max, p.year);
+    }
+    return { total: people.length, countries, span: max - min };
+  }, [people]);
+  return (
+    <div className="hud">
+      <div>
+        <strong>{formatNumber(stats.total)}</strong> lives · <strong>{stats.countries}</strong> countries
+      </div>
+      <div>{formatNumber(stats.span)} years of history</div>
+      <div className="hud-src">Wikidata · Wikipedia</div>
+    </div>
+  );
+}

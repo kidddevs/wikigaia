@@ -9,6 +9,7 @@ const FILES = [
   ["public/data/people.json", "People"],
   ["public/data/music.json", "Music"],
   ["public/data/gaming.json", "Gaming"],
+  ["public/data/internet.json", "Internet"],
 ];
 
 let failed = 0;

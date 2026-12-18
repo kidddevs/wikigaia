@@ -961,7 +961,7 @@ input {
     left: 16px;
     right: 16px;
     bottom: auto;
-    top: 118px;
+    top: 162px;
     width: auto;
     flex-direction: row;
     overflow-x: auto;
@@ -1264,5 +1264,52 @@ input {
   .compare-people {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* ------------------------------------------------------------- layer tabs */
+
+.layers {
+  display: flex;
+  gap: 2px;
+  margin-top: 16px;
+}
+
+.layers button {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  padding: 6px 10px 7px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.layers button:first-child {
+  padding-left: 0;
+}
+
+.layers button:hover:not(:disabled) {
+  color: var(--ink-dim);
+}
+
+.layers button[data-active="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.layers button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.intro-layer {
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  color: var(--ink-dim);
 }
 

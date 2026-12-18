@@ -1,12 +1,4 @@
-export type CategoryId =
-  | "leadership"
-  | "science"
-  | "sports"
-  | "culture"
-  | "business"
-  | "thought"
-  | "exploration"
-  | "other";
+export type CategoryId = string;
 
 export interface Person {
   id: string;
@@ -19,6 +11,7 @@ export interface Person {
   score: number;
   cats: CategoryId[];
   occ: string;
+  genres?: string[];
   img: string | null;
   wiki: string | null;
 }

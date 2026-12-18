@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useStore } from "../store";
-import { CATEGORIES, CATEGORY_BY_ID, categoryColor, primaryCategory } from "../data/categories";
+import { CATEGORY_BY_ID, LAYER_BY_ID, categoryColor, primaryCategory } from "../data/categories";
 import { aggregateCountries } from "../lib/aggregate";
 import { formatYear } from "../lib/format";
 import type { CategoryId } from "../types";
@@ -12,6 +12,7 @@ export default function CountryPanel() {
   const people = useStore((s) => s.people);
   const openIdentity = useStore((s) => s.openIdentity);
   const openCompare = useStore((s) => s.openCompare);
+  const layer = LAYER_BY_ID[useStore((s) => s.layerId)];
   const stats = useMemo(() => aggregateCountries(people), [people]);
   const info = country ? stats.get(country) : undefined;
 
@@ -33,10 +34,10 @@ export default function CountryPanel() {
       <h2 className="panel-title">{country}</h2>
       {info ? (
         <div className="panel-meta">
-          {info.count} lives · {formatYear(info.minYear)} – {formatYear(info.maxYear)}
+          {info.count} {layer.entryNoun} · {formatYear(info.minYear)} – {formatYear(info.maxYear)}
         </div>
       ) : (
-        <div className="panel-meta">No lives recorded in the atlas yet</div>
+        <div className="panel-meta">Nothing recorded in the atlas yet</div>
       )}
 
       {info && (

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useStore } from "../store";
-import { CATEGORIES } from "../data/categories";
+import { LAYERS } from "../data/categories";
 
 export default function Intro() {
   const open = useStore((s) => s.introOpen);
@@ -36,17 +36,17 @@ export default function Intro() {
         <h1 className="intro-title">WikiGaia</h1>
         <p className="intro-sub">Every point is a life that began somewhere.</p>
         <p className="intro-p">
-          Thousands of notable people from Wikipedia and Wikidata, placed at their
-          birthplaces on a turning Earth. Filter by calling, travel through five millennia,
-          and open any country's dossier.
+          Notable people and the musicians who carried their cultures across the world,
+          placed at their birthplaces on a turning Earth. Filter by calling or genre,
+          travel through five millennia, and open any country's dossier.
         </p>
         <div className="intro-cats">
-          {CATEGORIES.map((c) => (
-            <span className="intro-cat" key={c.id}>
-              <span className="swatch" style={{ background: c.color }} />
-              {c.short}
+          {LAYERS.map((l) => (
+            <span className="intro-cat intro-layer" key={l.id}>
+              {l.label}
             </span>
           ))}
+          <span className="intro-cat intro-layer">More to come</span>
         </div>
         <button className="intro-btn" onClick={close}>
           Enter the atlas

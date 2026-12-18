@@ -101,8 +101,8 @@ export default function Search() {
             (e.target as HTMLInputElement).blur();
           }
         }}
-        placeholder="Search people or countries"
-        aria-label="Search people or countries"
+        placeholder="Search the atlas"
+        aria-label="Search the atlas"
         spellCheck={false}
       />
       {open && query.trim().length >= 2 && (

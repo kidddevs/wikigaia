@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useStore } from "../store";
 import { aggregateCountries } from "../lib/aggregate";
-import { CATEGORY_BY_ID } from "../data/categories";
+import { CATEGORY_BY_ID, LAYER_BY_ID } from "../data/categories";
 import { formatYear } from "../lib/format";
 import type { CategoryId } from "../types";
 
@@ -9,6 +9,7 @@ export default function ComparePanel({ country }: { country: string }) {
   const people = useStore((s) => s.people);
   const closeModal = useStore((s) => s.closeModal);
   const stats = useMemo(() => aggregateCountries(people), [people]);
+  const layer = LAYER_BY_ID[useStore((s) => s.layerId)];
   const a = stats.get(country);
   const [b, setB] = useState<string>(() => {
     const base = stats.get(country)?.count ?? 0;
@@ -61,7 +62,7 @@ export default function ComparePanel({ country }: { country: string }) {
             <div className="panel-eyebrow">First country</div>
             <h2 className="compare-name">{a.name}</h2>
             <div className="panel-meta">
-              {a.count} lives · {formatYear(a.minYear)} – {formatYear(a.maxYear)}
+              {a.count} {layer.entryNoun} · {formatYear(a.minYear)} – {formatYear(a.maxYear)}
             </div>
           </div>
           <div className="compare-vs">versus</div>
@@ -81,7 +82,7 @@ export default function ComparePanel({ country }: { country: string }) {
             </select>
             {bb && (
               <div className="panel-meta">
-                {bb.count} lives · {formatYear(bb.minYear)} – {formatYear(bb.maxYear)}
+                {bb.count} {layer.entryNoun} · {formatYear(bb.minYear)} – {formatYear(bb.maxYear)}
               </div>
             )}
           </div>
@@ -90,7 +91,7 @@ export default function ComparePanel({ country }: { country: string }) {
         {bb && (
           <>
             <div className="compare-metrics">
-              {metric("lives", a.count, bb.count)}
+              {metric(layer.entryNoun, a.count, bb.count)}
               {metric("earliest birth", formatYear(a.minYear), formatYear(bb.minYear))}
               {metric("latest birth", formatYear(a.maxYear), formatYear(bb.maxYear))}
             </div>

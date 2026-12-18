@@ -3,6 +3,7 @@ import { usePeopleData } from "./lib/usePeople";
 import { useStore } from "./store";
 import GlobeScene from "./components/GlobeScene";
 import Search from "./components/Search";
+import LayerTabs from "./components/LayerTabs";
 import Controls from "./components/Controls";
 import CategoryLegend from "./components/CategoryLegend";
 import Timeline from "./components/Timeline";
@@ -40,6 +41,7 @@ export default function App() {
       <header className="masthead">
         <div className="brand">WikiGaia</div>
         <div className="tagline">Atlas of Notable Humans</div>
+        <LayerTabs />
         <Search />
       </header>
 

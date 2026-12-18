@@ -1,15 +1,16 @@
 import { useMemo } from "react";
 import { useStore } from "../store";
-import { CATEGORIES, primaryCategory } from "../data/categories";
-import type { CategoryId } from "../types";
+import { LAYER_BY_ID, primaryCategory } from "../data/categories";
 
 export default function CategoryLegend() {
   const people = useStore((s) => s.people);
+  const layerId = useStore((s) => s.layerId);
   const active = useStore((s) => s.active);
   const toggleCategory = useStore((s) => s.toggleCategory);
+  const layer = LAYER_BY_ID[layerId];
 
   const counts = useMemo(() => {
-    const c: Partial<Record<CategoryId, number>> = {};
+    const c: Record<string, number> = {};
     for (const p of people) {
       const cat = primaryCategory(p);
       c[cat] = (c[cat] ?? 0) + 1;
@@ -18,9 +19,9 @@ export default function CategoryLegend() {
   }, [people]);
 
   return (
-    <div className="legend" role="group" aria-label="Filter by calling">
-      <div className="legend-title">Callings</div>
-      {CATEGORIES.map((cat) => (
+    <div className="legend" role="group" aria-label={"Filter by " + layer.legendTitle.toLowerCase()}>
+      <div className="legend-title">{layer.legendTitle}</div>
+      {layer.categories.map((cat) => (
         <button
           key={cat.id}
           className="legend-item"

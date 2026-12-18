@@ -1,9 +1,11 @@
 import { create } from "zustand";
-import type { CategoryId, Person } from "./types";
-import { CATEGORIES, primaryCategory } from "./data/categories";
+import type { Person } from "./types";
+import { CATEGORIES, primaryCategory, type LayerId } from "./data/categories";
 
 const allActive = () =>
-  Object.fromEntries(CATEGORIES.map((c) => [c.id, true])) as Record<CategoryId, boolean>;
+  Object.fromEntries(CATEGORIES.map((c) => [c.id, true])) as Record<string, boolean>;
+
+const maxYearOf = (people: Person[]) => people.reduce((m, p) => Math.max(m, p.year), 0);
 
 export type Status = "loading" | "ready" | "error";
 
@@ -14,8 +16,10 @@ export type ModalState =
 
 interface AppState {
   people: Person[];
+  datasets: Partial<Record<LayerId, Person[]>>;
+  layerId: LayerId;
   status: Status;
-  active: Record<CategoryId, boolean>;
+  active: Record<string, boolean>;
   year: number;
   playing: boolean;
   selectedPerson: Person | null;
@@ -23,9 +27,10 @@ interface AppState {
   introOpen: boolean;
   resetSignal: number;
   modal: ModalState;
-  setPeople: (people: Person[]) => void;
+  setDataset: (id: LayerId, people: Person[]) => void;
+  setLayer: (id: LayerId) => void;
   setStatus: (status: Status) => void;
-  toggleCategory: (id: CategoryId) => void;
+  toggleCategory: (id: string) => void;
   setYear: (year: number) => void;
   setPlaying: (playing: boolean) => void;
   selectPerson: (person: Person | null) => void;
@@ -42,6 +47,8 @@ interface AppState {
 
 export const useStore = create<AppState>((set, get) => ({
   people: [],
+  datasets: {},
+  layerId: "people",
   status: "loading",
   active: allActive(),
   year: 2026,
@@ -52,10 +59,30 @@ export const useStore = create<AppState>((set, get) => ({
   resetSignal: 0,
   modal: null,
 
-  setPeople: (people) => {
-    const maxYear = people.reduce((m, p) => Math.max(m, p.year), 0);
-    set({ people, status: "ready", year: maxYear });
+  setDataset: (id, people) => {
+    const datasets = { ...get().datasets, [id]: people };
+    if (get().layerId !== id) {
+      set({ datasets });
+      return;
+    }
+    set({ datasets, people, status: "ready", year: maxYearOf(people) });
   },
+
+  setLayer: (id) => {
+    const people = get().datasets[id];
+    if (!people || id === get().layerId) return;
+    set({
+      layerId: id,
+      people,
+      year: maxYearOf(people),
+      active: allActive(),
+      selectedPerson: null,
+      selectedCountry: null,
+      playing: false,
+      modal: null,
+    });
+  },
+
   setStatus: (status) => set({ status }),
 
   toggleCategory: (id) => {
@@ -76,9 +103,6 @@ export const useStore = create<AppState>((set, get) => ({
   dismissIntro: () => set({ introOpen: false }),
   openIntro: () => set({ introOpen: true }),
   requestReset: () => set({ resetSignal: get().resetSignal + 1 }),
-  openIdentity: (country) => set({ modal: { type: "identity", country } }),
-  openCompare: (country) => set({ modal: { type: "compare", country } }),
-  closeModal: () => set({ modal: null }),
 
   surprise: () => {
     const { people, active, year } = get();
@@ -88,4 +112,8 @@ export const useStore = create<AppState>((set, get) => ({
     const pick = source[Math.floor(Math.random() * source.length)];
     set({ selectedPerson: pick, selectedCountry: null, playing: false });
   },
+
+  openIdentity: (country) => set({ modal: { type: "identity", country } }),
+  openCompare: (country) => set({ modal: { type: "compare", country } }),
+  closeModal: () => set({ modal: null }),
 }));

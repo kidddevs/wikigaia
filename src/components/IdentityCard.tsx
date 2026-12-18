@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../store";
 import { aggregateCountries, type CountryStats } from "../lib/aggregate";
-import { CATEGORY_BY_ID } from "../data/categories";
+import { CATEGORY_BY_ID, LAYER_BY_ID } from "../data/categories";
 import { formatYear } from "../lib/format";
 import type { CategoryId } from "../types";
 
@@ -28,7 +28,13 @@ function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): str
   return t + "…";
 }
 
-function drawCard(canvas: HTMLCanvasElement, country: CountryStats, rank: number, total: number) {
+function drawCard(
+  canvas: HTMLCanvasElement,
+  country: CountryStats,
+  rank: number,
+  total: number,
+  noun: string,
+) {
   const W = 1080;
   const H = 1350;
   const P = 84;
@@ -90,7 +96,7 @@ function drawCard(canvas: HTMLCanvasElement, country: CountryStats, rank: number
   ctx.font = `400 21px ${MONO}`;
   spaced.letterSpacing = "1px";
   ctx.fillText(
-    country.count + " NOTABLE LIVES  ·  " + formatYear(country.minYear) + " – " + formatYear(country.maxYear),
+    country.count + " " + noun.toUpperCase() + "  ·  " + formatYear(country.minYear) + " – " + formatYear(country.maxYear),
     P,
     P + 320,
   );
@@ -165,6 +171,7 @@ function drawCard(canvas: HTMLCanvasElement, country: CountryStats, rank: number
 export default function IdentityCard({ country }: { country: string }) {
   const people = useStore((s) => s.people);
   const closeModal = useStore((s) => s.closeModal);
+  const layer = LAYER_BY_ID[useStore((s) => s.layerId)];
   const stats = useMemo(() => aggregateCountries(people), [people]);
   const info = stats.get(country);
   const rank = useMemo(
@@ -175,8 +182,8 @@ export default function IdentityCard({ country }: { country: string }) {
   const [canShare, setCanShare] = useState(false);
 
   useEffect(() => {
-    if (canvasRef.current && info) drawCard(canvasRef.current, info, rank, stats.size);
-  }, [info, rank, stats.size]);
+    if (canvasRef.current && info) drawCard(canvasRef.current, info, rank, stats.size, layer.entryNoun);
+  }, [info, rank, stats.size, layer.entryNoun]);
 
   useEffect(() => {
     const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };

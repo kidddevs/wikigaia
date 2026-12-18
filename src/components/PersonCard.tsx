@@ -70,6 +70,12 @@ export default function PersonCard() {
           <dt>Calling</dt>
           <dd>{person.occ || "Unrecorded"}</dd>
         </div>
+        {person.genres && person.genres.length > 0 && (
+          <div>
+            <dt>Genres</dt>
+            <dd>{person.genres.join(", ")}</dd>
+          </div>
+        )}
         <div>
           <dt>Reach</dt>
           <dd>{person.score} Wikipedia language editions</dd>

@@ -9,19 +9,10 @@ import { loadLayerData } from "./layerData";
  */
 export function useLayerData() {
   const layerId = useStore((s) => s.layerId);
-  const setMigration = useStore((s) => s.setMigration);
   const datasets = useStore((s) => s.datasets);
   const setDataset = useStore((s) => s.setDataset);
   const setStatus = useStore((s) => s.setStatus);
   const inFlight = useRef(new Set<string>());
-
-  // optional enrichment: where people died (for connection arcs)
-  useEffect(() => {
-    fetch(import.meta.env.BASE_URL + "data/migration.json")
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((m) => setMigration(m))
-      .catch(() => setMigration({}));
-  }, [setMigration]);
 
   useEffect(() => {
     if (datasets[layerId] || inFlight.current.has(layerId)) return;

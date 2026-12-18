@@ -34,7 +34,7 @@ interface AppState {
   migration: Record<string, { lat: number; lon: number; country: string }>;
   showMigration: boolean;
   setMigration: (m: Record<string, { lat: number; lon: number; country: string }>) => void;
-  toggleMigration: () => void;
+  toggleMigration: () => Promise<void>;
   setLayerError: (message: string | null) => void;
   retryLayer: () => void;
   setStatus: (status: Status) => void;
@@ -96,7 +96,21 @@ export const useStore = create<AppState>((set, get) => ({
   migration: {},
   showMigration: false,
   setMigration: (migration) => set({ migration }),
-  toggleMigration: () => set({ showMigration: !get().showMigration }),
+  toggleMigration: async () => {
+    if (get().showMigration) {
+      set({ showMigration: false });
+      return;
+    }
+    if (!Object.keys(get().migration).length) {
+      try {
+        const res = await fetch(import.meta.env.BASE_URL + "data/migration.json");
+        set({ migration: res.ok ? await res.json() : {} });
+      } catch {
+        set({ migration: {} });
+      }
+    }
+    set({ showMigration: true });
+  },
   setLayerError: (message) => set({ layerError: message }),
   retryLayer: () => set({ reloadKey: get().reloadKey + 1, layerError: null }),
 

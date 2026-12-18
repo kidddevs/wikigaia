@@ -80,12 +80,12 @@ One globe, one country index, one timeline - several datasets:
 
 | Layer | Source | Entries |
 | --- | --- | --- |
-| People | Wikidata humans with a birthplace, capped per country | 22,190 |
-| Music | Music creators with genres, classified into seven families | 6,202 |
-| Gaming | Game studios by HQ, esports players, streamers and makers | pipeline ready |
-| Internet | Creators, bloggers, podcasters and social platforms | pipeline ready |
+| People | Wikidata humans with a birthplace, capped per country | 39,718 |
+| Music | Music creators with genres, classified into seven families | 6,483 |
+| Gaming | Game studios by HQ, esports players, streamers and makers | 577 |
+| Internet | Creators, bloggers, podcasters and social platforms | 476 |
 | Live | Today's USGS earthquakes, streamed at runtime | live |
-| Connection | Birth -> death arcs from the migration enrichment | pipeline ready |
+| Connection | Birth -> death arcs from the migration enrichment | 16,570 mapped |
 
 The frontend keeps a layer registry in `src/data/categories.ts`; a layer is a
 JSON file with the same entry shape plus its own category palette, so the globe,

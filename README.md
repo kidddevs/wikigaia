@@ -49,6 +49,8 @@ node scripts/build-data.mjs --refresh      # ignore the local cache
 Fetches are cached per country under `scripts/cache` (gitignored), so an
 interrupted run resumes where it left off. Source data: Wikidata (CC0),
 Wikipedia (CC BY-SA 4.0). Country outlines: Natural Earth via `world-atlas`.
+Earth at night texture: NASA Earth Observatory (public domain), via Wikimedia
+Commons, downscaled to 8K.
 
 ## Development
 

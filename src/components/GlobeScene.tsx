@@ -301,6 +301,39 @@ export default function GlobeScene() {
     };
   }, [ready, pick]);
 
+  /* ------------------------------------------------------- texture sharpness */
+
+  // The globe material is not exposed on the ref, so find the loaded texture
+  // in the scene once it exists and give it max anisotropy + full mipmaps.
+  useEffect(() => {
+    const g = globeRef.current;
+    if (!ready || !g) return;
+    const maxAniso = g.renderer().capabilities.getMaxAnisotropy();
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries++;
+      let found = false;
+      g.scene().traverse((obj) => {
+        const mat = (obj as THREE.Mesh).material as THREE.MeshPhongMaterial | undefined;
+        const map = mat?.map;
+        if (!map || !map.image) return;
+        const src = String((map.image as HTMLImageElement).src ?? "");
+        if (!src.includes("earth-night")) return;
+        found = true;
+        for (const tex of [map, mat?.bumpMap]) {
+          if (tex && tex.anisotropy !== maxAniso) {
+            tex.anisotropy = maxAniso;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.needsUpdate = true;
+          }
+        }
+      });
+      if (found || tries > 60) window.clearInterval(id);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [ready]);
+
   /* ------------------------------------------------------------ camera */
 
   useEffect(() => {

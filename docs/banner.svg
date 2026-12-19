@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" width="1600" height="420" role="img" aria-label="WikiGaia - Atlas of Notable Humans">
+  <rect width="1600" height="420" fill="#050810"/>
+  <g fill="none" stroke="#e9e3d5" stroke-opacity="0.22">
+    <circle cx="1290" cy="210" r="150"/>
+    <ellipse cx="1290" cy="210" rx="62" ry="150"/>
+    <ellipse cx="1290" cy="210" rx="120" ry="150"/>
+    <path d="M1140 210h300"/>
+    <path d="M1160 130h260" stroke-opacity="0.12"/>
+    <path d="M1160 290h260" stroke-opacity="0.12"/>
+  </g>
+  <g>
+    <rect x="1226" y="150" width="7" height="7" fill="#f2a65a"/>
+    <rect x="1272" y="196" width="7" height="7" fill="#5ad1e6"/>
+    <rect x="1320" y="168" width="7" height="7" fill="#e5686f"/>
+    <rect x="1352" y="236" width="7" height="7" fill="#8fe388"/>
+    <rect x="1244" y="252" width="7" height="7" fill="#b79ced"/>
+    <rect x="1300" y="286" width="7" height="7" fill="#f4d35e"/>
+    <rect x="1336" y="120" width="7" height="7" fill="#e8a1c8"/>
+  </g>
+  <text x="96" y="128" fill="#e9e3d5" fill-opacity="0.45" font-family="'SF Mono', 'JetBrains Mono', Menlo, monospace" font-size="15" letter-spacing="7">AN ATLAS OF NOTABLE HUMANS</text>
+  <text x="92" y="248" fill="#e9e3d5" font-family="Didot, 'Bodoni 72', Georgia, 'Times New Roman', serif" font-size="118">WikiGaia</text>
+  <text x="96" y="300" fill="#e9e3d5" fill-opacity="0.6" font-family="Didot, Georgia, serif" font-style="italic" font-size="26">Every point is a life that began somewhere.</text>
+  <g>
+    <rect x="96" y="332" width="10" height="10" fill="#e5686f"/>
+    <rect x="112" y="332" width="10" height="10" fill="#5ad1e6"/>
+    <rect x="128" y="332" width="10" height="10" fill="#8fe388"/>
+    <rect x="144" y="332" width="10" height="10" fill="#f2a65a"/>
+    <rect x="160" y="332" width="10" height="10" fill="#b79ced"/>
+    <rect x="176" y="332" width="10" height="10" fill="#e8a1c8"/>
+    <rect x="192" y="332" width="10" height="10" fill="#f4d35e"/>
+    <rect x="208" y="332" width="10" height="10" fill="#8d99ae"/>
+  </g>
+  <text x="96" y="382" fill="#e9e3d5" fill-opacity="0.22" font-family="'SF Mono', Menlo, monospace" font-size="12" letter-spacing="4">WIKIDATA · WIKIPEDIA · USGS · NATURAL EARTH</text>
+  <text x="1504" y="382" text-anchor="end" fill="#e9e3d5" fill-opacity="0.22" font-family="'SF Mono', Menlo, monospace" font-size="12" letter-spacing="4">WIKIGAIA</text>
+</svg>

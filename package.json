@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "description": "A 3D atlas of notable humans, built from Wikipedia and Wikidata.",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
